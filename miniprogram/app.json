@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/admin/admin"
+  ],
+  "window": {
+    "navigationBarTitleText": "日历",
+    "navigationBarBackgroundColor": "#C40012",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#FAF4EC",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

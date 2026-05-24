@@ -1,0 +1,114 @@
+<scroll-view scroll-y class="admin-page">
+  <view class="section">
+    <view class="section-title">快速添加</view>
+    <view class="hint">点选日期与时间，无需手输 YYYY-MM-DD</view>
+
+    <view class="form-row">
+      <text class="label">事件名称 *</text>
+      <input class="input" placeholder="如：项目评审会" value="{{form.name}}" bindinput="onNameInput" />
+    </view>
+
+    <view class="form-row">
+      <text class="label">事件类型</text>
+      <picker mode="selector" range="{{eventTypes}}" value="{{typeIndex}}" bindchange="onTypeChange">
+        <view class="picker-val">{{form.type}} ›</view>
+      </picker>
+    </view>
+
+    <view class="form-row">
+      <text class="label">开始日期</text>
+      <picker mode="date" value="{{form.startDate}}" bindchange="onStartDateChange">
+        <view class="picker-val highlight">{{form.startDate}} ›</view>
+      </picker>
+    </view>
+
+    <view class="form-row">
+      <text class="label">持续天数</text>
+      <view class="span-chips">
+        <view
+          class="chip {{spanIndex === index ? 'active' : ''}}"
+          wx:for="{{spanOptions}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onSpanTap"
+        >{{item.label}}</view>
+      </view>
+      <view class="span-preview">生效：{{spanPreview}}</view>
+    </view>
+
+    <view class="form-row" wx:if="{{spanOptions[spanIndex].id === 'custom'}}">
+      <text class="label">结束日期</text>
+      <picker mode="date" value="{{form.customEndDate}}" start="{{form.startDate}}" bindchange="onEndDateChange">
+        <view class="picker-val">{{form.customEndDate}} ›</view>
+      </picker>
+    </view>
+
+    <view class="form-row switch-row">
+      <text class="label">全天事件</text>
+      <switch checked="{{form.allDay}}" bindchange="onAllDayChange" color="#C40012" />
+    </view>
+
+    <view class="form-row" wx:if="{{!form.allDay}}">
+      <text class="label">开始时间</text>
+      <picker mode="time" value="{{form.startTime}}" bindchange="onTimeChange">
+        <view class="picker-val">{{form.startTime}} ›</view>
+      </picker>
+    </view>
+
+    <view class="form-row switch-row">
+      <text class="label">重点事件</text>
+      <switch checked="{{form.isKey}}" bindchange="onKeySwitch" color="#C40012" />
+    </view>
+
+    <view class="form-row">
+      <text class="label">备注（选填）</text>
+      <textarea class="textarea" placeholder="简要说明" value="{{form.description}}" bindinput="onDescInput" />
+    </view>
+
+    <button class="btn-primary" bindtap="onSubmit">保存</button>
+  </view>
+
+  <view class="section">
+    <view class="section-title">批量导入 CSV</view>
+    <view class="hint">先「下载模板」在 Excel 填写，保存为 CSV 后再导入。日常少量事件用上方快速添加即可。</view>
+    <view class="form-row">
+      <picker mode="selector" range="{{strategies}}" range-key="label" value="{{strategyIndex}}" bindchange="onStrategyChange">
+        <view class="picker-val">重复时：{{strategies[strategyIndex].label}} ›</view>
+      </picker>
+    </view>
+    <view class="btn-row">
+      <button class="btn-download" bindtap="onDownloadTemplate">下载模板</button>
+      <button class="btn-outline" bindtap="onCopyTemplate">复制模板</button>
+    </view>
+    <view class="btn-row">
+      <button class="btn-outline" bindtap="onImportFile">选择 CSV 文件</button>
+      <button class="btn-outline" bindtap="onPasteImport">剪贴板导入</button>
+    </view>
+    <view class="import-result" wx:if="{{importResult}}">
+      <view>成功 {{importResult.success}} · 失败 {{importResult.failed}} · 跳过 {{importResult.skipped}}</view>
+      <view class="error-line" wx:for="{{importResult.errors}}" wx:key="*this">{{item}}</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">日历规则</view>
+    <view class="rule-item" wx:for="{{rules}}" wx:key="id">
+      <view class="rule-name">{{item.name}}</view>
+      <view class="rule-meta">优先级 {{item.priority}}</view>
+      <switch checked="{{item.enabled}}" data-id="{{item.id}}" bindchange="onToggleRule" color="#C40012" />
+    </view>
+    <button class="btn-outline" bindtap="onResetRules">恢复默认规则</button>
+  </view>
+
+  <view class="section">
+    <view class="section-title">已添加 ({{events.length}})</view>
+    <view class="event-card" wx:for="{{events}}" wx:key="id">
+      <view class="card-head">
+        <text class="card-name">{{item.name}}</text>
+        <text class="card-key" wx:if="{{item.isKey}}">重点</text>
+      </view>
+      <view class="card-meta">{{item.startDate}}<text wx:if="{{item.endDate}}"> ~ {{item.endDate}}</text> · {{item.type}}</view>
+      <view class="card-del" data-id="{{item.id}}" bindtap="onDelete">删除</view>
+    </view>
+  </view>
+</scroll-view>
