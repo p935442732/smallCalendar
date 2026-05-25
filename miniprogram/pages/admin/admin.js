@@ -1,15 +1,25 @@
-const { addEvent, deleteEvent, getEvents, mergeEvents } = require('../../utils/storage');
+const { addEvent, updateEvent, deleteEvent, getEvents, getEventById, mergeEvents } = require('../../utils/storage');
 const { parseCSV, getTemplateCSV, downloadTemplate } = require('../../utils/import');
 const { EVENT_TYPES } = require('../../utils/constants');
 const { getRules, saveRules, DEFAULT_RULES } = require('../../utils/rules');
+const {
+  isSubscribed,
+  setSubscribed,
+  isOfficialEvent,
+  getSupportedYearsLabel
+} = require('../../utils/holidays');
 const { dateToStr } = require('../../utils/date');
 const {
   SPAN_OPTIONS,
   getDefaultQuickForm,
+  eventToForm,
+  spanIdToIndex,
   buildEventPayload,
   validateQuickForm,
   computeEndDate
 } = require('../../utils/event-form');
+const { calcSlideX, snapSlideX } = require('../../utils/swipe');
+const { withEventColors } = require('../../utils/event-color');
 
 Page({
   data: {
@@ -28,8 +38,16 @@ Page({
     strategyIndex: 2,
     importResult: null,
     rules: [],
-    spanPreview: ''
+    chinaHolidaySubscribed: true,
+    holidayYearsLabel: '',
+    spanPreview: '',
+    formMode: 'add',
+    openedSwipeId: ''
   },
+
+  _touchStartX: 0,
+  _touchStartSlide: 0,
+  _touchItemId: '',
 
   onLoad(options) {
     const date = options.date || dateToStr(new Date());
@@ -43,9 +61,30 @@ Page({
   },
 
   loadData() {
+    const openedSwipeId = this.data.openedSwipeId;
+    const events = getEvents()
+      .filter(ev => !isOfficialEvent(ev))
+      .map(ev => ({
+        ...withEventColors(ev),
+        slideX: ev.id === openedSwipeId ? -140 : 0
+      }));
     this.setData({
-      events: getEvents(),
-      rules: getRules()
+      events,
+      rules: getRules(),
+      chinaHolidaySubscribed: isSubscribed(),
+      holidayYearsLabel: getSupportedYearsLabel()
+    });
+    const app = getApp();
+    if (app.refreshEvents) app.refreshEvents();
+  },
+
+  onChinaHolidaySwitch(e) {
+    setSubscribed(!!e.detail.value);
+    getApp().refreshEvents();
+    this.setData({ chinaHolidaySubscribed: isSubscribed() });
+    wx.showToast({
+      title: e.detail.value ? '已显示法定节假日' : '已隐藏法定节假日',
+      icon: 'none'
     });
   },
 
@@ -121,13 +160,35 @@ Page({
 
   resetForm(dateStr) {
     const form = getDefaultQuickForm(dateStr || this.data.form.startDate);
-    form.description = '';
     this.setData({
       form,
+      formMode: 'add',
       typeIndex: 0,
       spanIndex: 0
     });
     this.updateSpanPreview();
+  },
+
+  onCancelEdit() {
+    this.resetForm(this.data.form.startDate);
+  },
+
+  onEditEvent(e) {
+    const id = e.currentTarget.dataset.id;
+    const ev = getEventById(id);
+    if (!ev) return;
+    const form = eventToForm(ev);
+    const typeIndex = EVENT_TYPES.indexOf(form.type);
+    this.setData({
+      form,
+      formMode: 'edit',
+      typeIndex: typeIndex >= 0 ? typeIndex : 0,
+      spanIndex: spanIdToIndex(form.spanId),
+      openedSwipeId: ''
+    });
+    this.updateSpanPreview();
+    this.closeAllSlides();
+    wx.pageScrollTo({ scrollTop: 0, duration: 200 });
   },
 
   onSubmit() {
@@ -140,20 +201,88 @@ Page({
     }
 
     const payload = buildEventPayload(form);
-    if (this.data.form.description) {
-      payload.description = this.data.form.description.trim();
-    }
     payload.source = '手动录入';
 
-    addEvent(payload);
+    if (this.data.formMode === 'edit' && form.editingId) {
+      const old = getEventById(form.editingId);
+      updateEvent(form.editingId, {
+        ...payload,
+        source: (old && old.source) || '手动录入'
+      });
+      wx.showToast({ title: '已保存', icon: 'success' });
+    } else {
+      addEvent(payload);
+      wx.showToast({ title: '已添加', icon: 'success' });
+    }
+
     getApp().refreshEvents();
-    wx.showToast({ title: '已添加', icon: 'success' });
     this.resetForm(form.startDate);
     this.loadData();
   },
 
+  closeAllSlides() {
+    const events = this.data.events.map(ev => ({ ...ev, slideX: 0 }));
+    this.setData({ events, openedSwipeId: '' });
+  },
+
+  updateItemSlide(id, slideX) {
+    const events = this.data.events.map(ev =>
+      ev.id === id ? { ...ev, slideX } : ev
+    );
+    this.setData({ events });
+  },
+
+  onSwipeStart(e) {
+    const id = e.currentTarget.dataset.id;
+    const item = this.data.events.find(ev => ev.id === id);
+    if (id !== this.data.openedSwipeId) this.closeAllSlides();
+    this._touchItemId = id;
+    this._touchStartX = e.touches[0].clientX;
+    this._touchStartSlide = item ? item.slideX : 0;
+  },
+
+  onSwipeMove(e) {
+    if (!this._touchItemId) return;
+    const delta = e.touches[0].clientX - this._touchStartX;
+    this.updateItemSlide(this._touchItemId, calcSlideX(this._touchStartSlide, delta));
+  },
+
+  onSwipeEnd() {
+    if (!this._touchItemId) return;
+    const item = this.data.events.find(ev => ev.id === this._touchItemId);
+    const slideX = item ? snapSlideX(item.slideX) : 0;
+    this.updateItemSlide(this._touchItemId, slideX);
+    this.setData({ openedSwipeId: slideX < 0 ? this._touchItemId : '' });
+    this._touchItemId = '';
+  },
+
+  onSwipeDelete(e) {
+    const id = e.currentTarget.dataset.id;
+    const ev = getEventById(id);
+    if (isOfficialEvent(ev)) {
+      wx.showToast({ title: '法定节假日不可删除', icon: 'none' });
+      return;
+    }
+    wx.showModal({
+      title: '确认删除',
+      content: '确定删除该事件？',
+      success: (res) => {
+        if (!res.confirm) return;
+        deleteEvent(id);
+        getApp().refreshEvents();
+        if (this.data.form.editingId === id) this.resetForm();
+        this.setData({ openedSwipeId: '' });
+        this.loadData();
+      }
+    });
+  },
+
   onDelete(e) {
     const id = e.currentTarget.dataset.id;
+    if (isOfficialEvent(getEventById(id))) {
+      wx.showToast({ title: '法定节假日不可删除', icon: 'none' });
+      return;
+    }
     wx.showModal({
       title: '确认删除',
       content: '确定删除该事件？',

@@ -1,0 +1,46 @@
+<view class="agenda-page">
+  <view class="agenda-header">
+    <view class="header-title">近期日程</view>
+    <view class="header-meta">{{todayStr}} 起 · 共 {{dayCount}} 天 · {{totalEvents}} 条</view>
+  </view>
+
+  <view class="empty-box" wx:if="{{empty}}">
+    <view class="empty-title">未来 {{dayCount}} 天暂无安排</view>
+    <view class="empty-hint">在月历点选日期添加，或下载模板批量导入</view>
+    <view class="empty-actions">
+      <view class="empty-btn primary" bindtap="goCalendarAdd">去月历添加</view>
+      <view class="empty-btn" bindtap="goAdminImport">下载模板导入</view>
+    </view>
+  </view>
+
+  <view class="day-group" wx:for="{{groups}}" wx:key="dateStr" wx:for-item="group">
+    <view class="day-head" data-date="{{group.dateStr}}" bindtap="onTapDay">
+      <text class="day-label {{group.isToday ? 'today' : ''}}">{{group.dayLabel}}</text>
+      <text class="day-date">{{group.dateStr}}</text>
+      <text class="day-arrow">›</text>
+    </view>
+    <view
+      class="event-row {{item.isKeyBadge ? 'key' : ''}} {{item.filled ? 'event-row-filled' : ''}}"
+      style="{{item.filled ? 'background-color:' + item.colorHex + ';border-left-color:' + item.colorHex + ';' : 'border-left-color:' + item.colorHex + ';'}}"
+      wx:for="{{group.events}}"
+      wx:for-item="item"
+      wx:key="id"
+      data-date="{{group.dateStr}}"
+      bindtap="onTapEvent"
+    >
+      <view class="event-time">{{item.timeText}}</view>
+      <view class="event-body">
+        <view class="event-name-row">
+          <text class="event-name">{{item.name}}</text>
+          <text class="event-key" wx:if="{{item.isKeyBadge}}">重点</text>
+        </view>
+        <view class="event-meta">
+          {{item.type}}
+          <text wx:if="{{item.isCross}}"> · 跨日 {{item.dateRange}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="footer-hint" wx:if="{{!empty}}">已显示至 {{rangeEnd}}，更多请切换月份查看月历</view>
+</view>
