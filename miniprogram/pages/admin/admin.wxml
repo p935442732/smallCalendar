@@ -1,7 +1,7 @@
 <scroll-view scroll-y class="admin-page">
   <view class="section">
-    <view class="section-title">快速添加</view>
-    <view class="hint">点选日期与时间，无需手输 YYYY-MM-DD</view>
+    <view class="section-title">{{formMode === 'edit' ? '编辑事件' : '快速添加'}}</view>
+    <view class="hint">点选日期与时间；在下方列表可左滑删除或点编辑</view>
 
     <view class="form-row">
       <text class="label">事件名称 *</text>
@@ -65,7 +65,10 @@
       <textarea class="textarea" placeholder="简要说明" value="{{form.description}}" bindinput="onDescInput" />
     </view>
 
-    <button class="btn-primary" bindtap="onSubmit">保存</button>
+    <view class="form-btns">
+      <button class="btn-primary" bindtap="onSubmit">{{formMode === 'edit' ? '保存修改' : '保存'}}</button>
+      <button class="btn-outline" wx:if="{{formMode === 'edit'}}" bindtap="onCancelEdit">取消编辑</button>
+    </view>
   </view>
 
   <view class="section">
@@ -91,6 +94,15 @@
   </view>
 
   <view class="section">
+    <view class="section-title">中国法定节假日</view>
+    <view class="hint">国务院办公厅公布的放假与调休补班（{{holidayYearsLabel}} 年），默认开启</view>
+    <view class="form-row switch-row">
+      <text class="label">显示法定节假日</text>
+      <switch checked="{{chinaHolidaySubscribed}}" bindchange="onChinaHolidaySwitch" color="#C40012" />
+    </view>
+  </view>
+
+  <view class="section">
     <view class="section-title">日历规则</view>
     <view class="rule-item" wx:for="{{rules}}" wx:key="id">
       <view class="rule-name">{{item.name}}</view>
@@ -101,14 +113,31 @@
   </view>
 
   <view class="section">
-    <view class="section-title">已添加 ({{events.length}})</view>
-    <view class="event-card" wx:for="{{events}}" wx:key="id">
-      <view class="card-head">
-        <text class="card-name">{{item.name}}</text>
-        <text class="card-key" wx:if="{{item.isKey}}">重点</text>
+    <view class="section-title">已添加 ({{events.length}}) · 左滑删除</view>
+    <view class="swipe-item" wx:for="{{events}}" wx:key="id">
+      <view class="swipe-delete-bg">
+        <view class="swipe-delete-btn" data-id="{{item.id}}" catchtap="onSwipeDelete">删除</view>
       </view>
-      <view class="card-meta">{{item.startDate}}<text wx:if="{{item.endDate}}"> ~ {{item.endDate}}</text> · {{item.type}}</view>
-      <view class="card-del" data-id="{{item.id}}" bindtap="onDelete">删除</view>
+      <view
+        class="swipe-content card-swipe"
+        style="transform: translateX({{item.slideX}}px);"
+        data-id="{{item.id}}"
+        bindtouchstart="onSwipeStart"
+        bindtouchmove="onSwipeMove"
+        bindtouchend="onSwipeEnd"
+        bindtouchcancel="onSwipeEnd"
+      >
+      <view class="card-head">
+        <view class="card-color-dot" style="background-color: {{item.colorHex}};"></view>
+        <text class="card-name">{{item.name}}</text>
+          <text class="card-key" wx:if="{{item.isKey}}">重点</text>
+        </view>
+        <view class="card-meta">{{item.startDate}}<text wx:if="{{item.endDate}}"> ~ {{item.endDate}}</text> · {{item.type}}</view>
+        <view class="card-actions">
+          <view class="card-edit" data-id="{{item.id}}" catchtap="onEditEvent">编辑</view>
+          <view class="card-del" data-id="{{item.id}}" catchtap="onDelete">删除</view>
+        </view>
+      </view>
     </view>
   </view>
 </scroll-view>

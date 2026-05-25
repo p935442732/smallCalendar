@@ -1,14 +1,22 @@
 <view class="page">
   <view class="toolbar">
-    <view class="month-tag">
-      <text class="month-tag-text">{{monthTitle}}</text>
+    <view class="toolbar-top">
+      <view class="month-tag">
+        <text class="month-tag-text">{{monthTitle}}</text>
+      </view>
+      <view class="nav-btns">
+        <view class="nav-btn" bindtap="onPrevMonth">‹</view>
+        <view class="nav-btn nav-today" bindtap="onToday">今</view>
+        <view class="nav-btn" bindtap="onNextMonth">›</view>
+        <view class="nav-btn admin-btn" bindtap="goAdmin">批量</view>
+      </view>
     </view>
-    <view class="nav-btns">
-      <view class="nav-btn" bindtap="onPrevMonth">‹</view>
-      <view class="nav-btn nav-today" bindtap="onToday">今</view>
-      <view class="nav-btn" bindtap="onNextMonth">›</view>
-      <view class="nav-btn admin-btn" bindtap="goAdmin">批量</view>
-    </view>
+    <scroll-view scroll-x class="color-legend" enable-flex show-scrollbar="{{false}}">
+      <view class="legend-item" wx:for="{{colorLegend}}" wx:key="type">
+        <view class="legend-dot" style="background-color: {{item.hex}};"></view>
+        <text class="legend-text">{{item.type}}</text>
+      </view>
+    </scroll-view>
   </view>
 
   <view class="calendar-frame">
@@ -31,10 +39,31 @@
         >
           <view class="date-bar {{cell.isToday ? 'today' : ''}} {{cell.isWeekend ? 'weekend-bar' : 'workday-bar'}}">
             <text class="date-num">{{cell.day}}</text>
+            <view class="date-dots" wx:if="{{cell.hasEventDots}}">
+              <view
+                class="date-dot-item"
+                wx:for="{{cell.eventDots}}"
+                wx:for-item="dotColor"
+                wx:key="*this"
+                style="background-color: {{dotColor}};"
+              ></view>
+            </view>
           </view>
           <view class="event-area" style="padding-top: {{cell.barPadding}}rpx;">
             <block wx:for="{{cell.events}}" wx:for-item="ev" wx:key="text">
-              <view class="event-line {{ev.isTag ? 'tag-line' : ''}}">{{ev.text}}</view>
+              <view
+                class="event-line {{ev.isTag ? 'tag-line' : ''}} {{ev.filled ? 'event-filled' : ''}}"
+                wx:if="{{ev.isTag}}"
+                style="{{ev.filled ? 'background-color:' + ev.colorHex + ';color:' + ev.textColor + ';' : ''}}"
+              >{{ev.text}}</view>
+              <view
+                class="event-line event-colored {{ev.filled ? 'event-filled' : ''}}"
+                wx:else
+                style="{{ev.filled ? 'background-color:' + ev.colorHex + ';' : ''}}"
+              >
+                <view class="event-dot" wx:if="{{!ev.filled}}" style="background-color: {{ev.colorHex}};"></view>
+                <text class="event-text" style="color: {{ev.textColor}};">{{ev.text}}</text>
+              </view>
             </block>
             <view class="more-line" wx:if="{{cell.moreCount > 0}}">+{{cell.moreCount}}</view>
           </view>
@@ -46,11 +75,20 @@
           wx:for="{{week.bars}}"
           wx:for-item="bar"
           wx:key="eventId"
-          style="left: {{bar.leftPercent}}%; width: {{bar.widthPercent}}%; top: {{bar.layer * 36}}rpx;"
+          style="left: {{bar.leftPercent}}%; width: {{bar.widthPercent}}%; top: {{bar.layer * 36}}rpx; background-color: {{bar.barColor}};"
         >
-          <text class="cross-bar-text">{{bar.name}}</text>
+          <text class="cross-bar-text" style="color: {{bar.barTextColor}};">{{bar.name}}</text>
         </view>
       </view>
+    </view>
+  </view>
+
+  <view class="month-empty" wx:if="{{!monthHasEvents}}">
+    <view class="month-empty-title">本月暂无日程</view>
+    <view class="month-empty-hint">点选日期可添加；也可批量导入</view>
+    <view class="month-empty-actions">
+      <view class="month-empty-btn primary" bindtap="onEmptyAdd">添加事件</view>
+      <view class="month-empty-btn" bindtap="goAdminImport">下载模板导入</view>
     </view>
   </view>
 
@@ -70,94 +108,146 @@
   </view>
 </view>
 
+<view class="fab-today" wx:if="{{showFabToday}}" bindtap="onToday">
+  <text class="fab-today-text">回到今天</text>
+</view>
+
 <view class="detail-mask" wx:if="{{showDetail}}" bindtap="onCloseDetail">
   <view class="detail-sheet" catchtap="stopPropagation">
     <view class="detail-handle"></view>
-    <view class="detail-header">
-      <text class="detail-date">{{detail.dateStr}}</text>
-      <text class="detail-weekday">{{detail.weekday}}</text>
-    </view>
-    <view class="detail-status">
-      <text wx:if="{{detail.isWorkday}}">工作日</text>
-      <text wx:if="{{detail.isRest}}"> · 休息日</text>
-      <text wx:if="{{detail.isHoliday}}"> · 节假日</text>
-      <text wx:if="{{detail.isMarketClosed}}"> · 休市</text>
-    </view>
-    <view class="detail-tags" wx:if="{{detail.tags.length}}">
-      <text class="detail-tag" wx:for="{{detail.tags}}" wx:key="*this">{{item}}</text>
-    </view>
-    <view class="detail-actions">
-      <view class="detail-add-btn" bindtap="onOpenQuickAdd">+ 添加事件</view>
-      <view class="detail-more-btn" bindtap="goAdmin">更多设置</view>
-    </view>
 
-    <view class="quick-add-box" wx:if="{{showQuickAdd}}">
-      <view class="quick-add-title">快速添加 · {{detail.dateStr}}</view>
-      <input class="quick-input" placeholder="输入事件名称" value="{{quickForm.name}}" bindinput="onQuickNameInput" focus="{{showQuickAdd}}" />
-      <view class="type-chips">
-        <view
-          class="type-chip {{quickForm.type === item ? 'active' : ''}}"
-          wx:for="{{quickTypes}}"
-          wx:key="*this"
-          data-type="{{item}}"
-          bindtap="onQuickTypeTap"
-        >{{item}}</view>
+    <scroll-view scroll-y class="detail-body" style="height: {{sheetScrollH}}px;" enhanced show-scrollbar>
+      <view class="detail-header">
+        <text class="detail-date">{{detail.dateStr}}</text>
+        <text class="detail-weekday">{{detail.weekday}}</text>
       </view>
-      <view class="span-chips">
-        <view
-          class="span-chip {{quickForm.spanId === item.id ? 'active' : ''}}"
-          wx:for="{{spanOptions}}"
-          wx:key="id"
-          data-id="{{item.id}}"
-          bindtap="onQuickSpanTap"
-        >{{item.label}}</view>
+      <view class="detail-status">
+        <text wx:if="{{detail.isWorkday}}">工作日</text>
+        <text wx:if="{{detail.isRest}}"> · 休息日</text>
+        <text wx:if="{{detail.isHoliday}}"> · 节假日</text>
+        <text wx:if="{{detail.isMarketClosed}}"> · 休市</text>
       </view>
-      <view class="span-preview" wx:if="{{spanPreview}}">{{spanPreview}}</view>
-      <picker wx:if="{{quickForm.spanId === 'custom'}}" mode="date" value="{{quickForm.customEndDate}}" start="{{quickForm.startDate}}" bindchange="onQuickEndDateChange">
-        <view class="quick-picker-row">结束日期：{{quickForm.customEndDate}} ›</view>
-      </picker>
-      <view class="quick-switches">
-        <view class="quick-switch-item">
-          <text>全天</text>
-          <switch checked="{{quickForm.allDay}}" bindchange="onQuickAllDayChange" color="#C40012" />
+      <view class="detail-tags" wx:if="{{detail.tags.length}}">
+        <text class="detail-tag" wx:for="{{detail.tags}}" wx:key="*this">{{item}}</text>
+      </view>
+      <view class="conflict-hint" wx:if="{{detail.conflictHint}}">{{detail.conflictHint}}</view>
+      <view class="detail-actions" wx:if="{{!showEventForm}}">
+        <view class="detail-add-btn" bindtap="onOpenQuickAdd">+ 添加事件</view>
+        <view class="detail-more-btn" bindtap="goAdmin">更多设置</view>
+      </view>
+
+      <view class="quick-add-box" wx:if="{{showEventForm}}">
+        <view class="quick-add-title">{{formMode === 'edit' ? '编辑事件' : '快速添加'}} · {{quickForm.startDate}}</view>
+        <view class="nlp-box" wx:if="{{formMode !== 'edit'}}">
+          <input
+            class="nlp-input"
+            placeholder="一句话：明天下午3点评审"
+            value="{{nlpText}}"
+            bindinput="onNlpInput"
+            confirm-type="done"
+            bindconfirm="onNlpParse"
+          />
+          <view class="nlp-parse-btn" bindtap="onNlpParse">解析</view>
         </view>
-        <picker wx:if="{{!quickForm.allDay}}" mode="time" value="{{quickForm.startTime}}" bindchange="onQuickTimeChange">
-          <view class="quick-picker-row">{{quickForm.startTime}} ›</view>
+        <view class="nlp-preview" wx:if="{{nlpPreview}}">{{nlpPreview}}</view>
+        <input class="quick-input" placeholder="输入事件名称" value="{{quickForm.name}}" bindinput="onQuickNameInput" />
+        <textarea class="quick-desc" placeholder="备注（选填）" value="{{quickForm.description}}" bindinput="onQuickDescInput" adjust-position />
+        <view class="type-chips">
+          <view
+            class="type-chip {{quickForm.type === item ? 'active' : ''}}"
+            wx:for="{{quickTypes}}"
+            wx:key="*this"
+            data-type="{{item}}"
+            bindtap="onQuickTypeTap"
+          >{{item}}</view>
+        </view>
+        <picker mode="date" value="{{quickForm.startDate}}" bindchange="onQuickStartDateChange">
+          <view class="quick-picker-row">开始日期：{{quickForm.startDate}} ›</view>
         </picker>
-        <view class="quick-switch-item">
-          <text>重点</text>
-          <switch checked="{{quickForm.isKey}}" bindchange="onQuickKeyChange" color="#C40012" />
+        <view class="span-chips">
+          <view
+            class="span-chip {{quickForm.spanId === item.id ? 'active' : ''}}"
+            wx:for="{{spanOptions}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onQuickSpanTap"
+          >{{item.label}}</view>
+        </view>
+        <view class="span-preview" wx:if="{{spanPreview}}">{{spanPreview}}</view>
+        <picker wx:if="{{quickForm.spanId === 'custom'}}" mode="date" value="{{quickForm.customEndDate}}" start="{{quickForm.startDate}}" bindchange="onQuickEndDateChange">
+          <view class="quick-picker-row">结束日期：{{quickForm.customEndDate}} ›</view>
+        </picker>
+        <view class="quick-switches">
+          <view class="quick-switch-item">
+            <text>全天</text>
+            <switch checked="{{quickForm.allDay}}" bindchange="onQuickAllDayChange" color="#C40012" />
+          </view>
+          <picker wx:if="{{!quickForm.allDay}}" mode="time" value="{{quickForm.startTime}}" bindchange="onQuickTimeChange">
+            <view class="quick-picker-row">时间：{{quickForm.startTime}} ›</view>
+          </picker>
+          <view class="quick-switch-item">
+            <text>重点</text>
+            <switch checked="{{quickForm.isKey}}" bindchange="onQuickKeyChange" color="#C40012" />
+          </view>
         </view>
       </view>
+
+      <view class="detail-block" wx:if="{{!showEventForm}}">
+        <view class="detail-label">当日事件 ({{detail.eventList.length}})<text wx:if="{{detail.hasEditableEvents}}"> · 左滑可删</text></view>
+        <view wx:if="{{!detail.eventList.length}}" class="empty-guide">
+          <view class="empty-guide-title">这一天还没有安排</view>
+          <view class="empty-guide-actions">
+            <view class="empty-guide-btn primary" bindtap="onOpenQuickAdd">添加事件</view>
+            <view class="empty-guide-btn" bindtap="goAdminImport">下载模板导入</view>
+          </view>
+        </view>
+        <view class="swipe-item" wx:for="{{detail.eventList}}" wx:key="id">
+          <view class="swipe-delete-bg" wx:if="{{!item.isOfficial}}">
+            <view
+              class="swipe-delete-btn"
+              data-id="{{item.id}}"
+              data-name="{{item.name}}"
+              catchtap="onSwipeDelete"
+            >删除</view>
+          </view>
+          <view
+            class="swipe-content {{item.isKeyBadge ? 'key' : ''}}"
+            style="transform: translateX({{item.isOfficial ? 0 : item.slideX}}px);"
+            data-id="{{item.id}}"
+            bindtouchstart="{{item.isOfficial ? '' : 'onSwipeStart'}}"
+            bindtouchmove="{{item.isOfficial ? '' : 'onSwipeMove'}}"
+            bindtouchend="{{item.isOfficial ? '' : 'onSwipeEnd'}}"
+            bindtouchcancel="{{item.isOfficial ? '' : 'onSwipeEnd'}}"
+          >
+            <view class="ev-row {{item.filled ? 'ev-row-filled' : ''}}" style="{{item.filled ? 'background-color:' + item.colorHex + ';' : ''}}">
+              <view class="ev-color-bar" wx:if="{{!item.filled}}" style="background-color: {{item.colorHex}};"></view>
+              <view class="ev-name-wrap">
+                <text class="ev-key-tag" wx:if="{{item.isKeyBadge}}">重点</text>
+                <text class="ev-name" style="{{item.filled ? 'color:' + item.textColor + ';' : ''}}">{{item.name}}</text>
+              </view>
+              <view class="ev-actions">
+                <view class="ev-edit" wx:if="{{!item.isOfficial}}" data-id="{{item.id}}" catchtap="onOpenEdit">编辑</view>
+                <text class="ev-sys-tag" wx:else>国务院安排</text>
+              </view>
+            </view>
+            <view class="ev-meta" style="{{item.filled ? 'color:' + item.textColor + ';' : ''}}">
+              {{item.type}}
+              <text wx:if="{{item.startTime}}"> · {{item.startTime}}</text>
+              <text wx:if="{{item.endDate && item.endDate !== item.startDate}}"> · {{item.startDate}}~{{item.endDate}}</text>
+            </view>
+            <view class="ev-desc" wx:if="{{item.description}}" style="{{item.filled ? 'color:' + item.textColor + ';' : ''}}">{{item.description}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="scroll-bottom-space"></view>
+    </scroll-view>
+
+    <view class="detail-footer" wx:if="{{showEventForm}}">
       <view class="quick-btns">
-        <view class="quick-cancel" bindtap="onCancelQuickAdd">取消</view>
-        <view class="quick-save" bindtap="onQuickSave">保存</view>
+        <view class="quick-cancel" bindtap="onCancelEventForm">取消</view>
+        <view class="quick-save" bindtap="onEventFormSave">保存</view>
       </view>
     </view>
-
-    <scroll-view scroll-y class="detail-scroll">
-      <view class="detail-block" wx:if="{{detail.keyEvents.length}}">
-        <view class="detail-label">重点事件</view>
-        <view class="detail-event key" wx:for="{{detail.keyEvents}}" wx:key="id">
-          <view class="ev-name">{{item.name}}</view>
-          <view class="ev-meta">{{item.type}} · {{item.source}}</view>
-          <view class="ev-desc" wx:if="{{item.description}}">{{item.description}}</view>
-        </view>
-      </view>
-      <view class="detail-block">
-        <view class="detail-label">当日全部事件 ({{detail.events.length}})</view>
-        <view wx:if="{{!detail.events.length}}" class="empty-tip">暂无事件</view>
-        <view class="detail-event" wx:for="{{detail.events}}" wx:key="id">
-          <view class="ev-name">{{item.name}}</view>
-          <view class="ev-meta">
-            {{item.type}}
-            <text wx:if="{{item.startTime}}"> · {{item.startTime}}</text>
-            <text wx:if="{{item.endDate && item.endDate !== item.startDate}}"> · 跨日至 {{item.endDate}}</text>
-          </view>
-          <view class="ev-desc" wx:if="{{item.description}}">{{item.description}}</view>
-        </view>
-      </view>
-    </scroll-view>
     <view class="detail-close" bindtap="onCloseDetail">关闭</view>
   </view>
 </view>

@@ -1,6 +1,7 @@
 const { formatDate, getMondayIndex, daysInMonth, compareDateStr } = require('./date');
-const { getSingleDayEvents, getCrossDayEventsForMonth } = require('./events');
+const { getSingleDayEvents, getCrossDayEventsForMonth, getEventsForDate } = require('./events');
 const { applyRulesToDate } = require('./rules');
+const { resolveEventColor } = require('./event-color');
 
 const MAX_EVENT_LINES = 3;
 
@@ -70,6 +71,7 @@ function computeCrossDayBars(weekCells, crossEvents) {
     }
 
     const span = endCol - startCol + 1;
+    const { hex: barColor, textColor: barTextColor } = resolveEventColor(ev);
     bars.push({
       eventId: ev.id,
       name: ev.name,
@@ -77,7 +79,9 @@ function computeCrossDayBars(weekCells, crossEvents) {
       span,
       layer: 0,
       leftPercent: (startCol / 7) * 100,
-      widthPercent: (span / 7) * 100
+      widthPercent: (span / 7) * 100,
+      barColor,
+      barTextColor
     });
   });
 
@@ -117,12 +121,35 @@ function enrichCells(cells, allEvents, rules, todayStr, selectedStr) {
     const ruleStatus = cell.inMonth ? applyRulesToDate(cell.dateStr, rules) : {};
     const displayList = [];
 
-    (ruleStatus.tags || []).forEach(t => displayList.push({ text: t, isTag: true }));
+    (ruleStatus.tags || []).forEach(t => {
+      displayList.push({
+        text: t,
+        isTag: true,
+        colorHex: '#9B0012',
+        textColor: '#ffffff',
+        filled: true
+      });
+    });
     singles.forEach(ev => {
-      if (ev.tag) displayList.push({ text: ev.tag, isTag: true });
-      else {
+      if (ev.tag) {
+        displayList.push({
+          text: ev.tag,
+          isTag: true,
+          colorHex: '#9B0012',
+          textColor: '#ffffff',
+          filled: true
+        });
+      } else {
         const text = ev.startTime && !ev.allDay ? `${ev.startTime} ${ev.name}` : ev.name;
-        displayList.push({ text, isTag: false });
+        const { hex, textColor, filled } = resolveEventColor(ev);
+        displayList.push({
+          text,
+          isTag: false,
+          colorHex: hex,
+          textColor,
+          filled,
+          eventId: ev.id
+        });
       }
     });
 
@@ -133,6 +160,19 @@ function enrichCells(cells, allEvents, rules, todayStr, selectedStr) {
     );
     const isBarStart = barsOnCell.some(b => b.startCol === cell.colIndex);
 
+    const eventDots = [];
+    if (cell.inMonth) {
+      getEventsForDate(cell.dateStr, allEvents).forEach(ev => {
+        const { hex } = resolveEventColor(ev);
+        if (eventDots.indexOf(hex) < 0 && eventDots.length < 3) eventDots.push(hex);
+      });
+    }
+    if (barsOnCell.length && !eventDots.length) {
+      const barColor = barsOnCell[0].barColor;
+      if (barColor) eventDots.push(barColor);
+    }
+    const hasEventDots = eventDots.length > 0;
+
     return {
       ...cell,
       isToday: cell.dateStr === todayStr,
@@ -141,7 +181,9 @@ function enrichCells(cells, allEvents, rules, todayStr, selectedStr) {
       moreCount: Math.max(0, displayList.length - shown.length),
       barPadding: weekRow ? weekRow.barAreaHeight : 0,
       isBarStart,
-      barLabels: isBarStart ? barsOnCell.filter(b => b.startCol === cell.colIndex) : []
+      barLabels: isBarStart ? barsOnCell.filter(b => b.startCol === cell.colIndex) : [],
+      eventDots,
+      hasEventDots
     };
   });
 

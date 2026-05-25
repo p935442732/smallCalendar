@@ -14,7 +14,7 @@
 }
 
 .section-title {
-  font-size: 32rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: #c40012;
   margin-bottom: 20rpx;
@@ -26,7 +26,7 @@
 
 .label {
   display: block;
-  font-size: 26rpx;
+  font-size: 30rpx;
   color: #8a8178;
   margin-bottom: 8rpx;
 }
@@ -35,21 +35,22 @@
 .textarea,
 .picker-val {
   width: 100%;
-  padding: 16rpx;
+  padding: 18rpx;
   background: #faf4ec;
   border-radius: 8rpx;
-  font-size: 28rpx;
+  font-size: 32rpx;
   box-sizing: border-box;
 }
 
 .textarea {
-  min-height: 120rpx;
+  min-height: 140rpx;
 }
 
 .switch-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  font-size: 30rpx;
 }
 
 .btn-primary {
@@ -57,6 +58,7 @@
   color: #fff;
   border-radius: 12rpx;
   margin-top: 12rpx;
+  font-size: 32rpx;
 }
 
 .btn-outline {
@@ -64,7 +66,7 @@
   color: #c40012;
   border: 2rpx solid #c40012;
   border-radius: 12rpx;
-  font-size: 26rpx;
+  font-size: 30rpx;
   margin-bottom: 12rpx;
 }
 
@@ -72,7 +74,7 @@
   background: #c40012;
   color: #fff;
   border-radius: 12rpx;
-  font-size: 28rpx;
+  font-size: 32rpx;
   margin-bottom: 12rpx;
 }
 
@@ -83,9 +85,9 @@
 }
 
 .hint {
-  font-size: 24rpx;
+  font-size: 28rpx;
   color: #8a8178;
-  line-height: 36rpx;
+  line-height: 42rpx;
   margin-bottom: 16rpx;
 }
 
@@ -96,10 +98,10 @@
 }
 
 .chip {
-  padding: 12rpx 24rpx;
+  padding: 14rpx 28rpx;
   background: #faf4ec;
   border-radius: 32rpx;
-  font-size: 26rpx;
+  font-size: 30rpx;
   color: #111;
   border: 2rpx solid transparent;
 }
@@ -112,7 +114,7 @@
 
 .span-preview {
   margin-top: 12rpx;
-  font-size: 24rpx;
+  font-size: 28rpx;
   color: #8a8178;
 }
 
@@ -126,12 +128,14 @@
   padding: 16rpx;
   background: #faf4ec;
   border-radius: 8rpx;
-  font-size: 24rpx;
+  font-size: 28rpx;
+  line-height: 42rpx;
 }
 
 .error-line {
   color: #9b0012;
   margin-top: 8rpx;
+  font-size: 28rpx;
 }
 
 .rule-item {
@@ -144,13 +148,13 @@
 }
 
 .rule-name {
-  font-size: 28rpx;
+  font-size: 32rpx;
   font-weight: 600;
   width: 100%;
 }
 
 .rule-meta {
-  font-size: 24rpx;
+  font-size: 28rpx;
   color: #8a8178;
   flex: 1;
 }
@@ -166,27 +170,80 @@
   gap: 12rpx;
 }
 
+.card-color-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 .card-name {
-  font-size: 28rpx;
+  font-size: 32rpx;
   font-weight: 600;
 }
 
 .card-key {
-  font-size: 22rpx;
+  font-size: 26rpx;
   color: #fff;
   background: #c40012;
-  padding: 2rpx 12rpx;
+  padding: 4rpx 14rpx;
   border-radius: 8rpx;
 }
 
 .card-meta {
-  font-size: 24rpx;
+  font-size: 28rpx;
   color: #8a8178;
-  margin-top: 6rpx;
+  margin-top: 8rpx;
+  line-height: 40rpx;
 }
 
+.form-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.card-actions {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 12rpx;
+}
+
+.card-edit,
 .card-del {
-  font-size: 24rpx;
+  font-size: 28rpx;
   color: #c40012;
-  margin-top: 8rpx;
+}
+
+.swipe-item {
+  position: relative;
+  margin-bottom: 16rpx;
+  overflow: hidden;
+  border-radius: 12rpx;
+}
+
+.swipe-delete-bg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 140px;
+  background: #c40012;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.swipe-delete-btn {
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.card-swipe {
+  position: relative;
+  z-index: 1;
+  background: #faf4ec;
+  padding: 16rpx;
+  border-radius: 12rpx;
 }

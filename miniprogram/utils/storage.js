@@ -53,6 +53,10 @@ function deleteEvent(id) {
   saveEvents(events);
 }
 
+function getEventById(id) {
+  return getEvents().find(e => e.id === id) || null;
+}
+
 function mergeEvents(newEvents, strategy) {
   const existing = getEvents();
   let added = 0;
@@ -93,5 +97,6 @@ module.exports = {
   addEvent,
   updateEvent,
   deleteEvent,
+  getEventById,
   mergeEvents
 };

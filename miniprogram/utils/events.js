@@ -1,5 +1,6 @@
 const { compareDateStr, isDateInRange, parseDate } = require('./date');
 const { applyRulesToDate } = require('./rules');
+const { buildConflictHint } = require('./conflict');
 
 function isCrossDayEvent(ev) {
   const end = ev.endDate || ev.startDate;
@@ -74,11 +75,25 @@ function buildDayDetail(dateStr, allEvents, rules) {
     isHoliday: ruleStatus.isHoliday || dayEvents.some(e => e.type === '节假日'),
     isMarketClosed: ruleStatus.isMarketClosed || dayEvents.some(e => e.type === '休市安排'),
     tags,
+    conflictHint: buildConflictHint(dayEvents),
     events: dayEvents,
     singleDay,
     crossDay,
     keyEvents: keyOnDay
   };
+}
+
+function monthHasEvents(year, month, allEvents) {
+  const pad = n => (n < 10 ? '0' + n : '' + n);
+  const monthStart = `${year}-${pad(month)}-01`;
+  const lastDay = new Date(year, month, 0).getDate();
+  const monthEnd = `${year}-${pad(month)}-${pad(lastDay)}`;
+
+  return (allEvents || []).some(ev => {
+    const end = ev.endDate || ev.startDate;
+    return compareDateStr(ev.startDate, monthEnd) <= 0 &&
+      compareDateStr(end, monthStart) >= 0;
+  });
 }
 
 function getEventDisplayText(ev) {
@@ -96,5 +111,6 @@ module.exports = {
   getKeyEvents,
   formatEventDateRange,
   buildDayDetail,
-  getEventDisplayText
+  getEventDisplayText,
+  monthHasEvents
 };

@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/agenda/agenda",
     "pages/admin/admin"
   ],
   "window": {
@@ -9,6 +10,22 @@
     "navigationBarTextStyle": "white",
     "backgroundColor": "#FAF4EC",
     "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#8A8178",
+    "selectedColor": "#C40012",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "月历"
+      },
+      {
+        "pagePath": "pages/agenda/agenda",
+        "text": "日程"
+      }
+    ]
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json"
